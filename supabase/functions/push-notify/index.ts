@@ -28,13 +28,19 @@ Deno.serve(async (req) => {
         return new Response('Not an INSERT event', { status: 200 })
     }
 
-    const { receiver_id, content } = record
+    // messages table columns are recipient_id / text (legacy payload names kept as fallback)
+    const receiverId = record?.recipient_id ?? record?.receiver_id
+    const content = record?.text ?? record?.content ?? ''
+
+    if (!receiverId) {
+        return new Response('No recipient', { status: 200 })
+    }
 
     // Get subscription
     const { data: subs, error } = await supabase
         .from('push_subscriptions')
         .select('*')
-        .eq('user_id', receiver_id)
+        .eq('user_id', receiverId)
 
     if (error || !subs || subs.length === 0) {
         return new Response('No subscription found', { status: 200 })
